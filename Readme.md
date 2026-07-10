@@ -94,4 +94,5 @@ Run the interactive prediction app:
 - Apply feature scaling improvements to boost KNN and SVC performance.
 - Wrap the trained model in a small interactive app so a user can input passenger details and get
   a live satisfaction prediction. *(done — see `app.py`)*
-- Publish the project via GitHub Pages for a public-facing summary. *(done)*
+- Publish the project via GitHub Pages for a public-facing summary. *(done)* 
+
