@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Satisfaction Predictor — Airline Passenger Analytics</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;500;700&display=swap"
+    rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .font-display { font-family: 'Space Grotesk', sans-serif; }
+    .font-mono { font-family: 'Space Mono', monospace; }
+  </style>
+</head>
+
+<body class="bg-white text-slate-900 min-h-screen antialiased">
+
+  <!-- CONFIG: after deploying api.py to Railway, paste your public URL here (no trailing slash) -->
+  <script>
+    const API_BASE_URL = "http://127.0.0.1:8000"; // <-- REPLACE with your Railway URL
+  </script>
+
+  <section class="border-b border-slate-200 py-12">
+    <div class="max-w-3xl mx-auto px-6">
+      <span class="font-mono text-xs uppercase tracking-widest text-orange-500 font-bold mb-3 block">Live Model · REST API</span>
+      <h1 class="font-display text-4xl md:text-5xl font-bold tracking-tight text-slate-900 mb-3">Satisfaction Predictor</h1>
+      <p class="text-slate-500 text-lg">Enter a passenger profile and service ratings. The form sends a request to the
+        deployed prediction API and returns the model's live verdict.</p>
+      <p class="mt-3"><a href="index.html" class="font-mono text-xs text-orange-500 hover:underline">&larr; Back to dashboard</a></p>
+    </div>
+  </section>
+
+  <main class="max-w-3xl mx-auto px-6 py-10">
+    <form id="predict-form" class="space-y-8">
+
+      <div>
+        <h2 class="font-display text-lg font-bold mb-4">Passenger Profile</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <label class="block text-sm">Gender
+            <select name="Gender" class="mt-1 w-full border border-slate-300 rounded-md px-3 py-2">
+              <option>Male</option><option>Female</option>
+            </select>
+          </label>
+          <label class="block text-sm">Customer Type
+            <select name="Customer Type" class="mt-1 w-full border border-slate-300 rounded-md px-3 py-2">
+              <option>Returning</option><option>First-time</option>
+            </select>
+          </label>
+          <label class="block text-sm">Type of Travel
+            <select name="Type of Travel" class="mt-1 w-full border border-slate-300 rounded-md px-3 py-2">
+              <option>Business</option><option>Personal</option>
+            </select>
+          </label>
+          <label class="block text-sm">Class
+            <select name="Class" class="mt-1 w-full border border-slate-300 rounded-md px-3 py-2">
+              <option>Business</option><option>Economy</option><option>Economy Plus</option>
+            </select>
+          </label>
+          <label class="block text-sm">Age <span id="v-Age" class="font-mono text-orange-500">35</span>
+            <input type="range" name="Age" min="7" max="85" value="35" class="mt-1 w-full">
+          </label>
+          <label class="block text-sm">Flight Distance (mi) <span id="v-Flight Distance" class="font-mono text-orange-500">1000</span>
+            <input type="range" name="Flight Distance" min="31" max="4983" value="1000" class="mt-1 w-full">
+          </label>
+          <label class="block text-sm">Departure Delay (min) <span id="v-Departure Delay" class="font-mono text-orange-500">0</span>
+            <input type="range" name="Departure Delay" min="0" max="600" value="0" class="mt-1 w-full">
+          </label>
+          <label class="block text-sm">Arrival Delay (min) <span id="v-Arrival Delay" class="font-mono text-orange-500">0</span>
+            <input type="range" name="Arrival Delay" min="0" max="600" value="0" class="mt-1 w-full">
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="font-display text-lg font-bold mb-4">Service Ratings <span class="text-slate-400 font-normal text-sm">(0 = worst, 5 = best)</span></h2>
+        <div id="ratings" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3"></div>
+      </div>
+
+      <button type="submit"
+        class="w-full bg-slate-900 text-white font-semibold py-3 rounded-md hover:bg-slate-700 transition-colors">
+        Predict Satisfaction
+      </button>
+    </form>
+
+    <div id="result" class="mt-8 hidden rounded-md border p-6 text-center"></div>
+    <p id="api-note" class="mt-4 text-center font-mono text-xs text-slate-400"></p>
+  </main>
+
+  <script>
+    const RATING_COLS = [
+      "Departure and Arrival Time Convenience", "Ease of Online Booking", "Check-in Service",
+      "Online Boarding", "Gate Location", "On-board Service", "Seat Comfort", "Leg Room Service",
+      "Cleanliness", "Food and Drink", "In-flight Service", "In-flight Wifi Service",
+      "In-flight Entertainment", "Baggage Handling"
+    ];
+
+    const ratingsBox = document.getElementById("ratings");
+    RATING_COLS.forEach(name => {
+      const id = "v-" + name;
+      ratingsBox.insertAdjacentHTML("beforeend", `
+        <label class="block text-sm">${name} <span id="${id}" class="font-mono text-orange-500">3</span>
+          <input type="range" name="${name}" min="0" max="5" value="3" class="mt-1 w-full">
+        </label>`);
+    });
+
+    document.querySelectorAll('input[type=range]').forEach(r => {
+      r.addEventListener('input', () => {
+        const lbl = document.getElementById("v-" + r.name);
+        if (lbl) lbl.textContent = r.value;
+      });
+    });
+
+    document.getElementById("api-note").textContent = "API endpoint: " + API_BASE_URL + "/predict";
+
+    document.getElementById("predict-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = new FormData(e.target);
+      const payload = {};
+      for (const [k, v] of form.entries()) {
+        payload[k] = isNaN(v) ? v : Number(v);
+      }
+
+      const result = document.getElementById("result");
+      result.className = "mt-8 rounded-md border border-slate-200 bg-slate-50 p-6 text-center text-slate-500";
+      result.classList.remove("hidden");
+      result.textContent = "Contacting model…";
+
+      try {
+        const res = await fetch(API_BASE_URL + "/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error("API returned " + res.status);
+        const data = await res.json();
+        const pct = (data.confidence * 100).toFixed(1) + "%";
+        if (data.satisfied) {
+          result.className = "mt-8 rounded-md border border-green-300 bg-green-50 p-6 text-center";
+          result.innerHTML = `<div class="font-display text-2xl font-bold text-green-700">✅ Satisfied</div>
+            <div class="font-mono text-sm text-green-600 mt-1">Model confidence: ${pct}</div>`;
+        } else {
+          result.className = "mt-8 rounded-md border border-red-300 bg-red-50 p-6 text-center";
+          result.innerHTML = `<div class="font-display text-2xl font-bold text-red-700">⚠️ Neutral or Dissatisfied</div>
+            <div class="font-mono text-sm text-red-600 mt-1">Model confidence: ${pct}</div>`;
+        }
+      } catch (err) {
+        result.className = "mt-8 rounded-md border border-amber-300 bg-amber-50 p-6 text-center";
+        result.innerHTML = `<div class="font-display text-lg font-bold text-amber-700">Couldn't reach the API</div>
+          <div class="font-mono text-xs text-amber-600 mt-2">${err.message}. Check that API_BASE_URL is set to your live Railway URL and the service is running.</div>`;
+      }
+    });
+  </script>
+</body>
+</html>
