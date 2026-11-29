@@ -1,10 +1,10 @@
-# Airline Passenger Satisfaction — Data Analysis
+# Airline Passenger Satisfaction — Analysis, Prediction App & API
 
-## Overview
+Predicting whether an airline passenger is satisfied from their profile and service ratings,
+using ~130,000 survey responses. Includes a full analysis notebook, a Streamlit app, a FastAPI
+prediction API and a browser-based predictor.
 
-This project analyzes airline passenger survey data (~130,000 responses) to understand what
-factors drive passenger satisfaction, and to test whether satisfaction can be predicted reliably
-from passenger and service data.
+**Live app:** https://aviations-lovat.vercel.app
 
 ## Research Question
 
@@ -15,91 +15,129 @@ dissatisfied, and can this be predicted reliably enough to act on?
 
 Airlines collect satisfaction survey data but often analyze it only after the fact. This project
 turns that data into a predictive tool: given a passenger's profile and service ratings, it
-estimates their likely satisfaction — helping identify which service areas most affect retention.
+estimates their likely satisfaction — and shows which service areas most affect it.
 
 ## Dataset
 
-- Source: airline passenger satisfaction survey data (`airline_passenger_satisfaction.csv`)
-- ~129,880 rows, 24 columns: demographics, trip details, service ratings (0–5 scale), and the
-  target variable `Satisfaction` (Satisfied / Neutral or Dissatisfied)
+- File: `airline_passenger_satisfaction.csv` (public airline passenger satisfaction survey dataset)
+- 129,880 rows, 24 columns: demographics, trip details, 14 service ratings (0–5 scale), and the
+  target `Satisfaction` (Satisfied / Neutral or Dissatisfied)
+- Class balance: 43.4% satisfied, 56.6% neutral or dissatisfied
 
 ## Methodology
 
-1. **Data cleaning** — filled missing Arrival Delay values (393 rows) using the median, since the
-   column has extreme outliers that would skew the mean.
-2. **Exploratory data analysis** — inspected shape, dtypes, duplicates, target balance, and
-   distributions across key variables (Age, Class, Customer Type, Type of Travel).
-3. **Visualization** — histograms, bar charts, boxplots, and a correlation heatmap to surface
-   relationships between features and satisfaction.
-4. **Statistical testing** —
-   - Chi-square test confirming a significant relationship between Class and Satisfaction
-     (χ² ≈ 32,906, p < 0.001)
-   - Independent t-test confirming satisfied passengers are, on average, significantly older
-     than dissatisfied passengers (t ≈ 48.76, p < 0.001)
-5. **Modeling** — trained and compared six classifiers to predict Satisfaction from passenger and
-   service features: Random Forest, XGBoost, AdaBoost, Logistic Regression, KNN, and SVC.
+1. **Data cleaning** — filled 393 missing Arrival Delay values with the median (the column has
+   extreme outliers that would skew the mean).
+2. **Exploratory data analysis** — shape, dtypes, duplicates, target balance, and distributions
+   across Age, Class, Customer Type and Type of Travel.
+3. **Visualization** — histograms, bar charts, boxplots and a correlation heatmap.
+4. **Statistical testing**
+   - Chi-square: Class vs Satisfaction is significant (χ² ≈ 32,906, p < 0.001)
+   - Independent t-test: satisfied passengers are significantly older (t ≈ 48.76, p < 0.001)
+5. **Modeling** — six classifiers compared: XGBoost, Random Forest, AdaBoost,
+   Logistic Regression, KNN and SVC.
+6. **Fair evaluation (notebook section 9)** — stratified 80/20 split, scikit-learn `Pipeline`s with
+   `StandardScaler` for the distance/margin-based models, 5-fold stratified cross-validation,
+   F1, ROC-AUC, confusion matrix and feature importance.
 
 ## Results
 
-| Model               | Accuracy | Precision | Recall |
-| ------------------- | -------- | --------- | ------ |
-| XGBoost             | 96.4%    | 97.1%     | 94.5%  |
-| Random Forest       | 96.3%    | 97.1%     | 94.1%  |
-| AdaBoost            | 92.3%    | 92.0%     | 90.0%  |
-| Logistic Regression | 87.4%    | 86.7%     | 83.8%  |
-| KNN                 | 74.7%    | 76.2%     | 60.6%  |
-| SVC                 | 59.8%    | 75.9%     | 10.5%  |
+Test set: 25,976 passengers. Baseline (always predicting "dissatisfied"): 56.6%.
 
-XGBoost and Random Forest substantially outperform the ~57% baseline of guessing the majority
-class, confirming satisfaction can be predicted reliably. Tree-based ensembles clearly outperform
-distance-based methods (KNN, SVC), which are sensitive to unscaled features.
+| Model               | Accuracy | Precision | Recall | F1    | ROC-AUC |
+| ------------------- | -------- | --------- | ------ | ----- | ------- |
+| **XGBoost**         | **96.5%**| 97.3%     | 94.5%  | 95.9% | 99.5%   |
+| Random Forest       | 96.2%    | 97.2%     | 94.1%  | 95.6% | 99.4%   |
+| SVC (scaled)        | 94.5%    | 94.8%     | 92.5%  | 93.6% | 98.4%   |
+| KNN (scaled)        | 92.9%    | 96.6%     | 86.8%  | 91.4% | 97.8%   |
+| AdaBoost            | 92.5%    | 92.0%     | 90.8%  | 91.4% | 97.6%   |
+| Logistic Regression | 87.7%    | 87.2%     | 84.1%  | 85.6% | 93.0%   |
+
+**XGBoost 5-fold cross-validation:** 96.2% ± 0.1% accuracy, 95.6% F1, 99.5% ROC-AUC — the result
+is stable across splits, not a lucky test set.
+
+**Effect of scaling:** in the first comparison only Logistic Regression was scaled, and KNN (74.7%)
+and SVC (59.8%) looked weak. With proper scaling pipelines they reach 92.9% and 94.5% — the gap was
+caused by unscaled features, not by the algorithms. (SVC is trained on a stratified 20,000-row
+sample of the training set because RBF-kernel SVC scales poorly with data size.)
 
 ## Key Findings
 
-- Business class passengers are mostly satisfied; Economy passengers are overwhelmingly
-  dissatisfied — Class is one of the strongest drivers of satisfaction.
-- Older, returning ("loyal") customers tend to be more satisfied than younger, first-time
-  travelers.
-- Departure/Arrival Delay shows a weaker relationship with satisfaction than service-quality
-  factors.
-- Model choice matters: tree-based ensembles (XGBoost, Random Forest, AdaBoost) handle this
-  dataset's mixed feature scales far better than distance-based models (KNN, SVC).
+- **Online Boarding is the strongest driver** — about 42% of XGBoost's feature importance, and the
+  biggest rating gap between satisfied (4.03) and dissatisfied (2.66) passengers.
+- **Travel type and class matter a lot:** business travellers are 58% satisfied vs 10% for personal
+  travel; Business class 69% vs Economy 19%.
+- **In-flight Wifi and Entertainment** are the next most important service factors.
+- **Returning customers** are about twice as likely to be satisfied as first-time flyers (48% vs 24%).
+- **Delays matter less than service quality:** average arrival delay is 12.5 min for satisfied vs
+  17.0 min for dissatisfied passengers.
+
+## Prediction App & API
+
+The trained XGBoost model is served three ways:
+
+- **Streamlit app (`app.py`)** — interactive demo with prediction, model comparison, service rating
+  gaps and feature importance.
+- **REST API (`api.py`, FastAPI)** — exposes the model as an endpoint; shared encoding logic lives in
+  `model_utils.py`.
+- **Browser predictor (`predictor.html`)** — calls the API's `/predict` endpoint.
+
+| Method | Route      | Description                                                                 |
+| ------ | ---------- | --------------------------------------------------------------------------- |
+| `POST` | `/predict` | Passenger profile + service ratings as JSON → `{prediction, satisfied, confidence}` |
+| `GET`  | `/health`  | Health check                                                                |
+| `GET`  | `/docs`    | Interactive API documentation (Swagger UI)                                  |
+
+Example request:
+
+    curl -X POST http://127.0.0.1:8000/predict \
+      -H "Content-Type: application/json" \
+      -d '{"Class":"Business","Customer Type":"Returning","Type of Travel":"Business","Online Boarding":5,"Seat Comfort":5}'
 
 ## How to Run
-
-Set up the environment:
 
     python3 -m venv .venv
     source .venv/bin/activate
     pip install -r requirements.txt
 
-Run the analysis notebook:
+| What | Command |
+| --- | --- |
+| Analysis notebook | `jupyter lab` → open `airline_analysis.ipynb` |
+| Streamlit app | `streamlit run app.py` |
+| Prediction API | `uvicorn api:app --reload` (docs at http://127.0.0.1:8000/docs) |
+| Browser predictor | start the API, then open `predictor.html` |
 
-    jupyter lab
+## Project Structure
 
-Run the interactive prediction app:
+    airline_analysis.ipynb            analysis, modeling and fair evaluation
+    airline_passenger_satisfaction.csv
+    app.py                            Streamlit app
+    api.py, model_utils.py            FastAPI prediction API
+    predictor.html                    browser front end for the API
+    index.html, script.js, styles.css, stats.json   dashboard page
+    satisfaction_model.pkl, model_columns.pkl       trained model + feature list
+    vercel.json, railway.json, Procfile, requirements-api.txt   deployment configs
 
-    streamlit run app.py
+## Tools
 
-Run the prediction API (FastAPI, same saved model as the Streamlit app):
-
-    uvicorn api:app --reload
-    # POST /predict, GET /health, docs at http://127.0.0.1:8000/docs
-
-With the API running, open `predictor.html` in a browser to get predictions from the `/predict` endpoint.
+Python · pandas · NumPy · SciPy · scikit-learn · XGBoost · matplotlib · seaborn · Plotly ·
+Streamlit · FastAPI · joblib
 
 ## Reflection
 
-- **What was easy:** exploratory analysis and visualization, since the dataset was already clean
-  and well-structured.
+- **What was easy:** exploratory analysis and visualization, since the dataset was clean and
+  well-structured.
 - **What was challenging:** handling encoded/text columns consistently across cleaning,
-  visualization, and modeling steps without breaking earlier cells.
+  visualization and modeling — and realising that the weak KNN/SVC scores came from missing
+  feature scaling, not the models themselves.
 
 ## Next Steps
 
-- Tune XGBoost hyperparameters for further gains beyond the current 96.4% accuracy.
-- Apply feature scaling improvements to boost KNN and SVC performance.
-- Wrap the trained model in a small interactive app so a user can input passenger details and get
-  a live satisfaction prediction. *(done — see `app.py`)*
-- Publish the project via GitHub Pages for a public-facing summary. *(done)* 
+- Tune XGBoost hyperparameters (e.g. `GridSearchCV` on depth and learning rate).
+- Add SHAP values to explain individual predictions.
+- Add authentication and request logging to the API for production use.
 
+---
+
+**Author:** Agrima Sharma — B.Sc. Artificial Intelligence & Data Analysis, Media Design Hochschule Berlin
+· [LinkedIn](https://www.linkedin.com/in/agrima-sharma-226aab3a2/) · [GitHub](https://github.com/AGR533)
