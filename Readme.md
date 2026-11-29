@@ -47,7 +47,7 @@ Test set: 25,976 passengers. Baseline (always predicting "dissatisfied"): 56.6%.
 | Model               | Accuracy | Precision | Recall | F1    | ROC-AUC |
 | ------------------- | -------- | --------- | ------ | ----- | ------- |
 | **XGBoost**         | **96.5%**| 97.3%     | 94.5%  | 95.9% | 99.5%   |
-| Random Forest       | 96.2%    | 97.2%     | 94.1%  | 95.6% | 99.4%   |
+| Random Forest       | 96.3%    | 97.2%     | 94.1%  | 95.6% | 99.4%   |
 | SVC (scaled)        | 94.5%    | 94.8%     | 92.5%  | 93.6% | 98.4%   |
 | KNN (scaled)        | 92.9%    | 96.6%     | 86.8%  | 91.4% | 97.8%   |
 | AdaBoost            | 92.5%    | 92.0%     | 90.8%  | 91.4% | 97.6%   |
