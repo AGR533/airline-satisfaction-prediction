@@ -9,4 +9,5 @@ xgboost
 streamlit
 plotly
 joblib
-
+fastapi
+uvicorn[standard]

@@ -1,10 +1,10 @@
+import os
+
 import streamlit as st
 import pandas as pd
-import joblib
 import plotly.express as px
 
-model = joblib.load("satisfaction_model.pkl")
-model_columns = joblib.load("model_columns.pkl")
+from model_utils import model, model_columns, predict
 
 st.set_page_config(page_title="Airline Passenger Satisfaction Predictor", page_icon="✈️", layout="wide")
 
@@ -50,7 +50,7 @@ for i, rating_name in enumerate(rating_cols):
     with cols[i % 2]:
         ratings[rating_name] = st.slider(rating_name, 0, 5, 3)
 
-if st.button("Predict Satisfaction", type="primary", use_container_width=True):
+if st.button("Predict Satisfaction", type="primary", width="stretch"):
     raw_input = {
         "Age": age, "Flight Distance": flight_distance,
         "Departure Delay": departure_delay, "Arrival Delay": arrival_delay,
@@ -58,14 +58,7 @@ if st.button("Predict Satisfaction", type="primary", use_container_width=True):
         "Gender": gender, "Customer Type": customer_type,
         "Type of Travel": travel_type, "Class": travel_class,
     }
-    input_df = pd.DataFrame([raw_input])
-    input_encoded = pd.get_dummies(
-        input_df, columns=["Gender", "Customer Type", "Type of Travel", "Class"], drop_first=True
-    )
-    input_aligned = input_encoded.reindex(columns=model_columns, fill_value=0)
-
-    prediction = model.predict(input_aligned)[0]
-    probability = model.predict_proba(input_aligned)[0][1]
+    prediction, probability = predict(raw_input)
 
     if prediction == 1:
         st.success(f"Predicted: **Satisfied** (confidence: {probability:.1%})")
@@ -96,7 +89,7 @@ fig.update_layout(
     legend=dict(orientation="h", yanchor="bottom", y=-0.2, xanchor="center", x=0.5),
     margin=dict(t=10, b=10, l=10, r=10),
 )
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 st.caption("XGBoost scored highest (96.4% accuracy) and is the model powering the prediction above.")
 
 st.divider()
@@ -108,25 +101,29 @@ st.write(
     "each service area. Bigger gaps suggest bigger impact on satisfaction."
 )
 
-raw_data = pd.read_csv("airline_passenger_satisfaction.csv")
-raw_data["Arrival Delay"] = raw_data["Arrival Delay"].fillna(raw_data["Arrival Delay"].median())
+DATA_PATH = "airline_passenger_satisfaction.csv"
+if os.path.exists(DATA_PATH):
+    raw_data = pd.read_csv(DATA_PATH)
+    raw_data["Arrival Delay"] = raw_data["Arrival Delay"].fillna(raw_data["Arrival Delay"].median())
 
-gap_data = []
-for col in rating_cols:
-    sat_avg = raw_data[raw_data["Satisfaction"] == "Satisfied"][col].mean()
-    dissat_avg = raw_data[raw_data["Satisfaction"] == "Neutral or Dissatisfied"][col].mean()
-    gap_data.append({"Service Area": col, "Gap": sat_avg - dissat_avg})
+    gap_data = []
+    for col in rating_cols:
+        sat_avg = raw_data[raw_data["Satisfaction"] == "Satisfied"][col].mean()
+        dissat_avg = raw_data[raw_data["Satisfaction"] == "Neutral or Dissatisfied"][col].mean()
+        gap_data.append({"Service Area": col, "Gap": sat_avg - dissat_avg})
 
-gap_df = pd.DataFrame(gap_data).sort_values("Gap", ascending=True)
+    gap_df = pd.DataFrame(gap_data).sort_values("Gap", ascending=True)
 
-fig2 = px.bar(
-    gap_df, x="Gap", y="Service Area", orientation="h",
-    color="Gap", color_continuous_scale="Oranges", text="Gap",
-)
-fig2.update_traces(texttemplate="%{text:.2f}", textposition="outside")
-fig2.update_layout(coloraxis_showscale=False, xaxis_title="Rating Gap (Satisfied − Dissatisfied)", yaxis_title="")
-st.plotly_chart(fig2, use_container_width=True)
-st.caption("The largest gaps highlight where service improvements would most affect satisfaction.")
+    fig2 = px.bar(
+        gap_df, x="Gap", y="Service Area", orientation="h",
+        color="Gap", color_continuous_scale="Oranges", text="Gap",
+    )
+    fig2.update_traces(texttemplate="%{text:.2f}", textposition="outside")
+    fig2.update_layout(coloraxis_showscale=False, xaxis_title="Rating Gap (Satisfied − Dissatisfied)", yaxis_title="")
+    st.plotly_chart(fig2, width="stretch")
+    st.caption("The largest gaps highlight where service improvements would most affect satisfaction.")
+else:
+    st.info(f"Add `{DATA_PATH}` to the project folder to see this chart.")
 
 st.divider()
 
@@ -147,7 +144,7 @@ fig3 = px.bar(
     color="Importance", color_continuous_scale="Teal",
 )
 fig3.update_layout(coloraxis_showscale=False, xaxis_title="Relative Importance", yaxis_title="")
-st.plotly_chart(fig3, use_container_width=True)
+st.plotly_chart(fig3, width="stretch")
 st.caption("Top 10 most influential factors according to the trained XGBoost model.")
 
 st.divider()

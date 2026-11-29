@@ -81,6 +81,13 @@ Run the interactive prediction app:
 
     streamlit run app.py
 
+Run the prediction API (FastAPI, same saved model as the Streamlit app):
+
+    uvicorn api:app --reload
+    # POST /predict, GET /health, docs at http://127.0.0.1:8000/docs
+
+With the API running, open `predictor.html` in a browser to get predictions from the `/predict` endpoint.
+
 ## Reflection
 
 - **What was easy:** exploratory analysis and visualization, since the dataset was already clean
