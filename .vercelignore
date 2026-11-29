@@ -1,0 +1,8 @@
+# Vercel only serves the static dashboard; skip the Python app/API files
+*.py
+*.pkl
+*.ipynb
+requirements*.txt
+Procfile
+railway.json
+__pycache__/
