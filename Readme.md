@@ -4,7 +4,7 @@ Predicting whether an airline passenger is satisfied from their profile and serv
 using ~130,000 survey responses. Includes a full analysis notebook, a Streamlit app, a FastAPI
 prediction API and a browser-based predictor.
 
-**Live app:** https://aviations-lovat.vercel.app
+**Live dashboard:** https://airline-satisfaction-prediction.vercel.app
 
 ## Research Question
 
